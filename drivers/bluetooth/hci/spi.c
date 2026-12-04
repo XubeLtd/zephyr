@@ -139,6 +139,11 @@ static bool bt_spi_handle_vendor_evt(uint8_t *msg)
 	return handled;
 }
 
+static bool bt_spi_peripheral_has_packet(void)
+{
+	return gpio_pin_get_dt(&irq_gpio) > 0;
+}
+
 static int bt_spi_get_header(uint8_t op, uint16_t *size)
 {
 	uint8_t header_controller[5] = {op, 0, 0, 0, 0};
@@ -156,6 +161,11 @@ static int bt_spi_get_header(uint8_t op, uint16_t *size)
 	}
 
 	do {
+		if (reading && !bt_spi_peripheral_has_packet()) {
+			*size = 0U;
+			return 0;
+		}
+
 		ret = bt_spi_transceive(header_controller, 5, header_peripheral, 5);
 		if (ret) {
 			break;
